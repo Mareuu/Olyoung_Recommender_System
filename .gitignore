@@ -1,0 +1,13 @@
+# Python environment & cache
+__pycache__/
+*.pyc
+.env
+venv/
+
+# Scraped raw data & diagnostic files
+*.json
+debug_block_*.png
+*.log
+
+# VS Code settings
+.vscode/

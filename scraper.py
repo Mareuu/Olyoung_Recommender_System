@@ -12,11 +12,13 @@ if sys.platform == "win32":
 BASE_URL = "https://www.oliveyoung.co.kr/store/goods/getGoodsDetail.do?goodsNo="
 
 async def deep_scrape_product(page, product_id):
+    # 1. INITIALIZE DATA DICTIONARY WITH INGREDIENT FIELD
     product_data = {
         "product_id": product_id,
         "name": "Unknown",
         "brand": "Unknown",
         "description": "",
+        "raw_ingredients": "Unknown/Not Listed",  # <-- Added here
         "reviews": [],
         "qa_disclaimers": []
     }
@@ -74,6 +76,23 @@ async def deep_scrape_product(page, product_id):
         desc_elem = soup.select_one(".prd_detail_info, #artcGoodsDtlInfo, .goods_tab_comment, [class*='detail' i]")
         if desc_elem: 
             product_data["description"] = desc_elem.get_text(strip=True)
+
+        # --- NEW ROAD: EXTRACT RAW INGREDIENTS TEXT ---
+        # Strategy A: Try known explicit structural container tags
+        ing_elem = soup.select_one("#artcIngredients, .content_ingredients, [id*='Ingredient' i], [class*='ingredient' i]")
+        if ing_elem:
+            product_data["raw_ingredients"] = ing_elem.get_text(strip=True)
+        else:
+            # Strategy B Fallback: Scan technical specs tables for the cell labeled "전성분"
+            for th in soup.find_all(["th", "td", "dt"]):
+                label_text = th.get_text(strip=True)
+                if "전성분" in label_text:
+                    # Find its immediate next sibling value column
+                    next_node = th.find_next_sibling(["td", "dd", "div"])
+                    if next_node:
+                        product_data["raw_ingredients"] = next_node.get_text(strip=True)
+                        break
+        # ----------------------------------------------
         
         # 3. Extract Reviews Tab Dynamic Content
         review_tab = page.locator("#reviewInfo")
